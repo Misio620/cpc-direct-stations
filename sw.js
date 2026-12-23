@@ -1,6 +1,6 @@
 // 先用手機裡存好的版本立刻開啟；新版在背景整批下載完成後才換上，下次開啟生效
 // CACHE 由 scripts/stamp.mjs 依檔案內容產生，不要手動修改
-const CACHE = 'cpc-e4ed218cf6';
+const CACHE = 'cpc-4c1e3b766c';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'lib.js', 'data/stations.json', 'data/freeways.json', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();

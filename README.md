@@ -41,7 +41,7 @@
 | 資料 | 來源 | 版本 |
 |---|---|---|
 | 加油站（直營 626 站） | [台灣中油](https://data.gov.tw/dataset/6065) | 2026-12-23 |
-| 廁所（對應到 601 站） | [環境部](https://data.gov.tw/dataset/30794) | 2026-12-23 |
+| 廁所（對應到 604 站，含國道服務區） | [環境部](https://data.gov.tw/dataset/30794) | 2026-12-23 |
 | 國道服務區 | [高速公路局](https://www.freeway.gov.tw/Publish.aspx?cnid=2901) | 2026-12-16 |
 
 加油站與廁所資料依[政府資料開放授權條款](https://data.gov.tw/license)使用。App 圖示為自行繪製，未使用台灣中油商標。

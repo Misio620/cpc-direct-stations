@@ -23,14 +23,29 @@ const norm = s => s.normalize('NFKC').replace(/臺/g, '台').replace(/\s/g, '')
 const roadNo = s => norm(s).match(/([^縣市鄉鎮區村里鄰\d]+(?:路|街|大道)(?:\d+段)?.*?\d+(?:[-之]\d+)?號)/)?.[1];
 const OTHER = /台塑|全國加油|全國.*加油站|台亞|山隆|福懋|統一精工|速邁樂|千越|西歐|台糖/;
 
-export function matchToilets(stations, csv) {
+function records(csv) {
   const [head, ...rows] = parseCsv(csv);
   const at = Object.fromEntries(Object.entries(COLS).map(([k, zh]) => [k, head.findIndex(h => h.trim().toLowerCase() === k || h.trim() === zh)]));
   const missing = Object.keys(at).filter(k => at[k] < 0);
   if (missing.length) throw new Error(`公廁資料缺少欄位：${missing.join('、')}`);
-  const list = rows.filter(r => r.length >= head.length).map(r => Object.fromEntries(Object.keys(at).map(k => [k, norm(r[at[k]])])))
-    .map(r => ({ ...r, who: r.name + r.exec + r.administration, lat: +r.latitude, lng: +r.longitude }))
-    .filter(r => /加油|中油|中國石油/.test(r.who) && !OTHER.test(r.name));
+  return rows.filter(r => r.length >= head.length).map(r => Object.fromEntries(Object.keys(at).map(k => [k, norm(r[at[k]])])))
+    .map(r => ({ ...r, who: r.name + r.exec + r.administration, lat: +r.latitude, lng: +r.longitude }));
+}
+
+// 加油站本身沒有建檔時，改用所在國道服務區的廁所；分南下、北上的服務區只取同方向的紀錄
+export function serviceAreaToilets(stations, freeways, csv) {
+  const rows = records(csv), result = new Map();
+  for (const i of freeways) {
+    if (!i.station || !i.name.endsWith('服務區') || !stations.some(s => s.id === i.station)) continue;
+    const types = rows.filter(r => r.name.includes(i.name) && !/加油/.test(r.exec) && (i.dir === '雙向' || r.name.includes(i.dir))).map(r => r.type);
+    if (types.length) result.set(i.station, new Set(types));
+  }
+  return result;
+}
+
+export function matchToilets(stations, csv) {
+  const rows = records(csv);
+  const list = rows.filter(r => /加油|中油|中國石油/.test(r.who) && !OTHER.test(r.name));
   const result = new Map();
   for (const t of list) {
     const no = roadNo(t.address);

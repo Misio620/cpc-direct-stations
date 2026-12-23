@@ -130,3 +130,6 @@ test('搜尋接受常見說法：加油站、電話、國道與休息站', () =>
   assert.equal(find('國道3號').length, 7); assert.deepEqual(find('國3'), find('國道三號')); assert.equal(find('國道').length, 18);
 });
 test('sw.js 的版本與檔案內容一致（不一致時執行 node scripts/stamp.mjs）', () => assert.equal(current(), expected()));
+test('國道服務區的站在任何入口都顯示有廁所', () => {
+  for (const i of fw.filter(i => i.station && i.name.endsWith('服務區'))) assert.match(toiletText(all.find(x => x.id === i.station)), /^有廁所/, i.name);
+});
