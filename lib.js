@@ -103,11 +103,11 @@ export function sortStations(list, now, day) {
 // 服務區與休息站本身就有公廁；交流道旁的站只看該站的建檔資料
 export const roadToilet = i => !i.name.includes('交流道') || !!i.s?.toilet;
 
-// 國道清單（direct 只留直營站）：北上依行車順序由南往北排，其餘由里程小到大
+// 國道清單（direct 只留直營站，否則連同沒有直營站的服務區與休息站）：北上依行車順序由南往北排，其餘由里程小到大
 export function freewayList(items, stations, { road, dir, direct }) {
   const by = new Map(stations.map(s => [s.id, s]));
   return items.map(i => ({ ...i, s: by.get(i.station) }))
-    .filter(i => (!road || i.road === +road) && (!dir || i.dir === dir || i.dir === '雙向') && (!direct || i.s))
+    .filter(i => (!road || i.road === +road) && (!dir || i.dir === dir || i.dir === '雙向') && (i.s || (!direct && i.other)))
     .sort((a, b) => a.road - b.road || (dir === '北上' ? b.km - a.km : a.km - b.km));
 }
 
@@ -117,5 +117,8 @@ export const formatKm = km => km < 1 ? `${Math.round(km * 1000 / 10) * 10} 公�
 export function navUrl(s) {
   const base = s.name.replace(/[(（].*$/, ''), name = /站$/.test(base) ? base : base + '站';
   const address = s.address.replace(/[(（及、,，].*$/, '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`台灣中油${name} ${address}`)}&travelmode=driving`;
+  return mapsUrl(`台灣中油${name} ${address}`);
 }
+const mapsUrl = to => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}&travelmode=driving`;
+// 休息站的座標取自公廁位置，南下、北上分開，直接用座標才不會導到對向
+export const restNavUrl = i => mapsUrl(`${i.lat},${i.lng}`);

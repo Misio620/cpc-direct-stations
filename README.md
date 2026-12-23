@@ -8,13 +8,13 @@
 
 ## 為什麼做
 
-在台灣各地旅遊、中途需要加油時，想找中油直營站，但 Google Maps 上的資訊不夠完整和清楚。這個 App 只列直營站，把加油前需要知道的資訊放在同一個畫面。
+在台灣各地旅遊、中途需要加油時，想找中油直營站，但 Google Maps 上的資訊不夠完整和清楚。這個 App 以直營站為主，把加油前需要知道的資訊放在同一個畫面。
 
 ## 功能
 
 - **找最近的站**：定位後，營業中的站排在前面，再由近到遠
 - **依地區找**：選縣市、鄉鎮區
-- **依國道找**：選路線、方向，依里程排列，並標出離目前位置最近的站
+- **依國道找**：選路線、方向，依里程排列，並停在離目前位置最近的站；沒有直營站的服務區和休息站也會列出，方便找廁所或休息
 - **關鍵字搜尋**：站名、路名、縣市或鄉鎮區、電話，或「國道3號」「關西休息站」等說法
 - **每站資訊**：營業狀態與時間、油品、廁所、自助加油、地址、電話
 - **一鍵操作**：撥打電話、開啟 Google Maps 導航
@@ -41,7 +41,7 @@
 | 資料 | 來源 | 版本 |
 |---|---|---|
 | 加油站（直營 626 站） | [台灣中油](https://data.gov.tw/dataset/6065) | 2026-12-23 |
-| 廁所（對應到 604 站，含國道服務區） | [環境部](https://data.gov.tw/dataset/30794)；關西服務區另依[高速公路局](https://www.freeway.gov.tw/NorthService/Guanxi/facilityDetail.aspx?FID=23) | 2026-12-23 |
+| 廁所（對應到 604 站，含國道服務區） | [環境部](https://data.gov.tw/dataset/30794)；部分服務區另依高速公路局：[關西](https://www.freeway.gov.tw/NorthService/Guanxi/facilityDetail.aspx?FID=23)、[湖口南下](https://www.freeway.gov.tw/NorthService/Hukou/facilityDetail.aspx?FID=17)、[楊梅](https://www.freeway.gov.tw/Publish.aspx?cnid=195&p=26093)、[石碇](https://www.freeway.gov.tw/NorthService/Shiding/facility.aspx) | 2026-12-23 |
 | 國道服務區 | [高速公路局](https://www.freeway.gov.tw/Publish.aspx?cnid=2901) | 2026-12-16 |
 
 加油站與廁所資料依[政府資料開放授權條款](https://data.gov.tw/license)使用。App 圖示為自行繪製，未使用台灣中油商標。

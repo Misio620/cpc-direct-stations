@@ -1,6 +1,7 @@
-import { distanceKm, taipeiMinutes, status, formatKm, navUrl, toiletText, freewayList, sortStations, roadToilet, taipeiDay, splitAddress, wide, formatPhone, search, countyList, roadAlias } from './lib.js';
+import { distanceKm, taipeiMinutes, status, formatKm, navUrl, toiletText, freewayList, sortStations, roadToilet, taipeiDay, splitAddress, wide, formatPhone, search, countyList, roadAlias, restNavUrl } from './lib.js';
 const $ = id => document.getElementById(id);
 const PAGE = 20;
+let jump = false; // 國道清單下次更新時要停在最近的站
 let freeways = [], alias = new Map(), drawn = [];
 let stations = [], here = null, hasToilets = false, shown = PAGE, current = [];
 
@@ -32,7 +33,7 @@ function card(s, now, where, nearest = false) {
   title.append(el('h2', '', wide(s.name)));
   if (where) title.append(el('span', 'where', roadText(where)));
   name.append(title);
-  if (here) name.append(el('div', nearest ? 'km nearest' : 'km', `${nearest ? '離你最近・' : '離你 '}${formatKm(distanceKm(here, s))}`));
+  if (here) name.append(kmText(s, nearest));
   state.append(el('div', lampClass(st), st.label), el('div', 'hours', st.hours));
   top.append(name, state);
   const fuels = el('div', 'fuels');
@@ -54,6 +55,22 @@ function card(s, now, where, nearest = false) {
   return li;
 }
 
+// 沒有直營站的服務區與休息站：只留找廁所、休息需要的資訊
+function restCard(i, nearest) {
+  const li = el('li'), top = el('div', 'top rest'), info = el('div'), title = el('div', 'title'), facts = el('p', 'facts'), go = el('a', 'go', '導航');
+  title.append(el('h2', '', i.name), el('span', 'where', roadText(i)));
+  info.append(title);
+  if (here) info.append(kmText(i, nearest));
+  facts.append(el('span', i.toilet ? 'yes' : 'unknown', toiletText(i)));
+  facts.append(i.other === '沒有加油站' ? el('span', 'no', i.other) : el('span', 'sub', /中油/.test(i.other) ? '中油加盟站' : i.other));
+  go.href = restNavUrl(i); go.target = '_blank'; go.rel = 'noopener';
+  go.setAttribute('aria-label', `導航到${i.name}${i.dir}`);
+  top.append(info, go);
+  li.append(top, facts);
+  return li;
+}
+const kmText = (s, nearest) => el('div', nearest ? 'km nearest' : 'km', `${nearest ? '離你最近・' : '離你 '}${formatKm(distanceKm(here, s))}`);
+
 const roadText = i => `國${i.road}・${i.km}K・${i.dir}`;
 
 const find = s => search(s, keyword(), alias.get(s.id));
@@ -74,6 +91,7 @@ function draw(list, now, make) {
   const key = `${$('freeway').checked}|${here?.lat},${here?.lng}|${$('road').value}${$('dir').value}`, box = $('list');
   if (key === drawnKey && list.length === drawn.length && list.every((s, n) => s === drawn[n])) {
     list.forEach((s, n) => {
+      if (!s.id) return;
       const st = status(s, now, taipeiDay()), lamp = box.children[n].querySelector('.lamp');
       if (lamp.textContent === st.label && lamp.nextSibling.textContent === st.hours) return;
       lamp.className = lampClass(st); lamp.textContent = st.label; lamp.nextSibling.textContent = st.hours;
@@ -87,14 +105,30 @@ function draw(list, now, make) {
 }
 
 function renderRoad() {
-  const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value, dir: $('dir').value, direct: true })
-    .filter(i => find(i.s));
-  $('count').textContent = countText(($('road').value ? `國道 ${$('road').value} 號` : '國道') + $('dir').value, list.length);
+  const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value, dir: $('dir').value })
+    .filter(i => i.s ? find(i.s) : search(restOf(i), keyword(), roadAlias(i)));
+  const direct = list.filter(i => i.s).length, rest = list.length - direct;
+  $('count').textContent = list.length ? `直營 ${direct} 站${rest ? `・其他休息站 ${rest} 處` : ''}`
+    : countText(($('road').value ? `國道 ${$('road').value} 號` : '國道') + $('dir').value, 0);
   offerWide(list.length);
   // 依里程排時，標出最近的站，才看得出哪些站在前方
-  const km = i => distanceKm(here, i.s), near = here && list.length > 1 ? list.reduce((a, b) => km(b) < km(a) ? b : a) : null;
-  draw(list.map(i => i.s), now, n => card(list[n].s, now, list[n], list[n] === near));
+  const km = i => distanceKm(here, i.s ?? i), near = here && list.length > 1 ? list.reduce((a, b) => km(b) < km(a) ? b : a) : null;
+  draw(list.map(i => i.s ?? restOf(i)), now, n => list[n].s ? card(list[n].s, now, list[n], list[n] === near) : restCard(list[n], list[n] === near));
+  // 選好路線後停在最近的站：往下是接下來的站，往上是前面的站
+  if (jump && near && $('road').value) {
+    const at = list.indexOf(near);
+    if (at) scrollTo(0, $('list').children[at].getBoundingClientRect().top + scrollY - document.querySelector('.filters').offsetHeight);
+  }
+  if (here) jump = false;
   current = []; watchEnd();
+}
+
+// 休息站沒有站代號；同一處固定回傳同一個物件，清單才不會每分鐘重建
+const rests = new Map();
+function restOf(i) {
+  const k = i.road + i.name + i.dir;
+  if (!rests.has(k)) rests.set(k, { name: i.name, county: '', district: '', address: '', phone: '' });
+  return rests.get(k);
 }
 
 function render() {
@@ -156,7 +190,7 @@ function locate() {
     if (accuracy >= best) return;
     const moved = best === Infinity || distanceKm(here, { lat, lng }) > .03;
     // 開了一段路再回來時清單會重排，回到最上面看最近的站
-    if (here && distanceKm(here, { lat, lng }) > 1) scrollTo(0, 0);
+    if (here && distanceKm(here, { lat, lng }) > 1) { scrollTo(0, 0); jump = true; }
     best = accuracy; fixedAt = Date.now();
     here = moved ? { lat, lng } : here;
     // 誤差 1 公里內不太影響找加油站；超過時排序可能不對，才提醒
@@ -182,14 +216,14 @@ $('road').onchange = () => {
   const dirs = $('road').value === '6' ? ['東行', '西行'] : ['南下', '北上'], old = $('dir').value;
   $('dir').replaceChildren(new Option('全部', ''), ...dirs.map(d => new Option(d, d)));
   if (dirs.includes(old)) $('dir').value = old;
-  change(() => {});
+  change(() => { jump = true; });
 };
-$('dir').onchange = () => change(() => {});
+$('dir').onchange = () => change(() => { jump = true; });
 // 注音選字途中先不搜尋，選完字才更新
 $('q').oninput = e => { if (!e.isComposing) change(() => {}); };
 $('q').addEventListener('compositionend', () => change(() => {}));
 $('q').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('q').blur(); };
-$('freeway').onchange = () => change(() => {});
+$('freeway').onchange = () => change(() => { jump = true; });
 $('wide').onclick = () => { $('freeway').checked = false; $('county').value = ''; $('county').onchange(); };
 $('info').onclick = () => $('about').showModal();
 $('about').onclick = e => { if (e.target === $('about')) $('about').close(); };

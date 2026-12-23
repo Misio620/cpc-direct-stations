@@ -1,7 +1,7 @@
 // 從中油開放資料下載全部加油站，只保留自營（直營）站，輸出 data/stations.json
 // 廁所資料：把環境部「全國公廁建檔資料」CSV 存成 source/toilets.csv，執行時會一併對應
 import { readFile, writeFile } from 'node:fs/promises';
-import { matchToilets, serviceAreaToilets } from './toilets.mjs';
+import { matchToilets, serviceAreaToilets, restAreas } from './toilets.mjs';
 const URL_ = 'https://vipmbr.cpc.com.tw/CPCSTN/STNWebService.asmx/getStationInfo_XML';
 const local = process.argv[2]; // 可指定本機 XML 檔，供測試用
 const csv = await readFile(new URL('../source/toilets.csv', import.meta.url), 'utf8').catch(e => { if (e.code === 'ENOENT') return null; throw e; });
@@ -33,12 +33,14 @@ const stations = rows.filter(r => r['類別'] === '自營站').map(r => ({
 // 資料異常時中止，避免用壞資料覆蓋現有檔案
 const bad = stations.filter(s => !s.id || !s.name || !(s.lat > 21.8 && s.lat < 26.5 && s.lng > 118 && s.lng < 122.1));
 if (stations.length < 400 || bad.length) throw new Error(`資料異常：直營站 ${stations.length} 站，欄位或座標錯誤 ${bad.length} 站`);
-const freeways = JSON.parse(await readFile(new URL('../data/freeways.json', import.meta.url), 'utf8')).items;
+const fwUrl = new URL('../data/freeways.json', import.meta.url), fwData = JSON.parse(await readFile(fwUrl, 'utf8')), freeways = fwData.items;
 if (csv) {
   const m = matchToilets(stations, csv);
   for (const s of stations) if (m.matched.has(s.id)) s.toilet = [...m.matched.get(s.id)];
   const area = serviceAreaToilets(stations, freeways, csv);
   for (const s of stations) if (!s.toilet && area.has(s.id)) s.toilet = [...area.get(s.id)];
+  const { items, ...meta } = fwData;
+  await writeFile(fwUrl, `${JSON.stringify(meta).slice(0, -1)},"items":[\n${restAreas(items, csv).map(i => JSON.stringify(i)).join(',\n')}\n]}\n`);
   console.log(`公廁資料 ${m.rows} 筆，加油站相關 ${m.candidates} 筆，對應到直營站 ${m.matched.size} 站`);
 } else console.log('沒有 source/toilets.csv，略過廁所資料');
 // 國道清單指到的站若不再是直營，App 會改標示，這裡先提醒要人工更新 data/freeways.json

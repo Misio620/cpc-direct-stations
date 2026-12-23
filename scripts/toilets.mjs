@@ -32,9 +32,24 @@ function records(csv) {
     .map(r => ({ ...r, who: r.name + r.exec + r.administration, lat: +r.latitude, lng: +r.longitude }));
 }
 
-// 環境部沒有登記、但高速公路局服務區網頁有列出的廁所（2026-12-23 查證）
-// https://www.freeway.gov.tw/NorthService/Guanxi/facilityDetail.aspx?FID=23
-const OFFICIAL = { 關西服務區: ['無障礙廁所', '親子廁所'] };
+// 環境部沒有登記、但高速公路局網頁有列出的廁所（2026-12-23 查證）
+// 關西 https://www.freeway.gov.tw/NorthService/Guanxi/facilityDetail.aspx?FID=23
+// 楊梅 https://www.freeway.gov.tw/Publish.aspx?cnid=195&p=26093
+// 湖口南下 https://www.freeway.gov.tw/NorthService/Hukou/facilityDetail.aspx?FID=17
+// 石碇 https://www.freeway.gov.tw/NorthService/Shiding/facility.aspx
+const OFFICIAL = { 關西服務區: ['無障礙廁所', '親子廁所'], 楊梅休息站: ['無障礙廁所', '親子廁所'], 石碇服務區: ['無障礙廁所'], 湖口服務區南下: ['無障礙廁所', '親子廁所', '性別友善廁所'] };
+
+// 沒有直營站的服務區與休息站：由公廁紀錄取得位置（中位數）與廁所種類；紀錄有寫方向時只取同方向
+export function restAreas(freeways, csv) {
+  const rows = records(csv), mid = l => +l.sort((a, b) => a - b)[l.length >> 1].toFixed(6);
+  return freeways.map(i => {
+    if (i.station) return i;
+    const name = i.name.replace(/（.*/, ''), other = { 南下: /北上|北站/, 北上: /南下|南站/ }[i.dir];
+    const list = rows.filter(r => r.name.includes(name) && r.lat && r.lng && !other?.test(r.name));
+    if (!list.length) throw new Error(`公廁資料找不到 ${i.name} ${i.dir}`);
+    return { ...i, lat: mid(list.map(r => r.lat)), lng: mid(list.map(r => r.lng)), toilet: [...new Set(list.map(r => r.type).concat(OFFICIAL[name] ?? OFFICIAL[name + i.dir] ?? []))] };
+  });
+}
 
 // 加油站本身沒有建檔時，改用所在國道服務區的廁所；分南下、北上的服務區只取同方向的紀錄
 export function serviceAreaToilets(stations, freeways, csv) {

@@ -43,6 +43,8 @@ h1 img{flex:none;margin:-4px 0 -4px -8px}
 #locate{color:var(--link);margin-right:-10px}
 #locate svg{width:24px;height:24px}
 #list{list-style:none;margin:0;padding:0}
+.rest{align-items:center}
+.facts span{white-space:nowrap}
 li{border-bottom:1px solid var(--line);padding-block:16px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 h2{margin:0;font-size:20px}

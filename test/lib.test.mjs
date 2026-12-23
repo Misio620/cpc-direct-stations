@@ -136,3 +136,14 @@ test('國道服務區的站在任何入口都顯示有廁所', () => {
 test('關西與新營南下服務區站有無障礙廁所', () => {
   for (const n of ['關西服務區站', '新營服務區南下站']) assert.match(toiletText(all.find(x => x.name.replace(/[()（）]/g, '') === n)), /無障礙/, n);
 });
+test('國道清單包含沒有直營站的休息站，且都有位置與廁所', () => {
+  const all = freewayList(fw, load('stations.json').stations, { road: '3', dir: '南下' });
+  assert.deepEqual(all.map(i => i.km), [77, 96, 134, 172, 231, 276, 320, 350, 363]);
+  for (const i of fw.filter(i => !i.station)) assert.ok(i.lat > 22 && i.lng > 120 && i.toilet.length && i.other, i.name);
+});
+test('南下、北上分開的休息站，南下在西側', () => {
+  for (const n of ['湖口服務區', '泰安服務區', '西湖服務區', '新化休息站']) {
+    const [s, b] = ['南下', '北上'].map(d => fw.find(i => i.name === n && i.dir === d));
+    assert.ok(s.lng < b.lng, n);
+  }
+});
