@@ -88,7 +88,7 @@ function offerWide(found) {
 // 站和順序都沒變時只更新營業狀態，不重建清單：不卡頓，也不會打斷正在操作的連結
 let drawnKey = '';
 function draw(list, now, make) {
-  const key = `${$('freeway').checked}|${here?.lat},${here?.lng}|${$('road').value}${$('dir').value}`, box = $('list');
+  const key = `${$('freeway').checked}|${here?.lat},${here?.lng}|${$('road').value}`, box = $('list');
   if (key === drawnKey && list.length === drawn.length && list.every((s, n) => s === drawn[n])) {
     list.forEach((s, n) => {
       if (!s.id) return;
@@ -105,12 +105,12 @@ function draw(list, now, make) {
 }
 
 function renderRoad() {
-  const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value, dir: $('dir').value })
+  const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value[0], dir: $('road').value.slice(1) })
     .filter(i => i.s ? find(i.s) : search(restOf(i), keyword(), roadAlias(i)));
   // 站數只算直營站；清單裡只有休息站時，說明沒有直營站
   const direct = list.filter(i => i.s).length;
   $('count').textContent = list.length ? (direct ? `直營共 ${direct} 站` : '沒有直營站')
-    : countText(($('road').value ? `國道 ${$('road').value} 號` : '國道') + $('dir').value, 0);
+    : countText($('road').value ? $('road').selectedOptions[0].text : '國道', 0);
   offerWide(list.length);
   // 依里程排時，標出最近的站，才看得出哪些站在前方
   const km = i => distanceKm(here, i.s ?? i), near = here && list.length > 1 ? list.reduce((a, b) => km(b) < km(a) ? b : a) : null;
@@ -212,14 +212,7 @@ $('county').onchange = () => change(() => {
   $('district').disabled = !c;
 });
 $('district').onchange = () => change(() => {});
-$('road').onchange = () => {
-  // 國道 6 號是東西向，其餘是南北向
-  const dirs = $('road').value === '6' ? ['東行', '西行'] : ['南下', '北上'], old = $('dir').value;
-  $('dir').replaceChildren(new Option('全部', ''), ...dirs.map(d => new Option(d, d)));
-  if (dirs.includes(old)) $('dir').value = old;
-  change(() => { jump = true; });
-};
-$('dir').onchange = () => change(() => { jump = true; });
+$('road').onchange = () => change(() => { jump = true; });
 // 注音選字途中先不搜尋，選完字才更新
 $('q').oninput = e => { if (!e.isComposing) change(() => {}); };
 $('q').addEventListener('compositionend', () => change(() => {}));

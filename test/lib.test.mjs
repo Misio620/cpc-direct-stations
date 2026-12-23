@@ -147,3 +147,12 @@ test('南下、北上分開的休息站，南下在西側', () => {
     assert.ok(s.lng < b.lng, n);
   }
 });
+test('路線選單的每個選項都有資料，且涵蓋所有單向的站', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), st = load('stations.json').stations;
+  const opts = [...html.match(/<select id="road">.*?<\/select>/)[0].matchAll(/value="(\d)([^"]*)"/g)], seen = new Set();
+  for (const [, road, dir] of opts) {
+    const l = freewayList(fw, st, { road, dir });
+    assert.ok(l.length, road + dir); l.forEach(i => seen.add(i.road + i.name + i.dir));
+  }
+  assert.equal(seen.size, fw.length);
+});

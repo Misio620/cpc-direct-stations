@@ -21,7 +21,7 @@ label select{display:block;width:6.2em;margin-top:2px;padding-inline:6px 0;font-
 .row label,.find,.check{color:var(--sub);font-size:14px}
 .find{flex:1 0 84px}
 .near label:first-child select{width:5.5em}
-#dir{width:5em}
+#road{width:9.4em}
 .check{display:grid;justify-items:center;cursor:pointer}
 input[type=checkbox]{width:24px;height:24px;margin:12px 0 10px;accent-color:light-dark(var(--blue),#9dc0ff)}
 .tel{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--link);font-weight:700;text-decoration:none}
