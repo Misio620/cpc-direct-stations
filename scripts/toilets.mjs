@@ -32,12 +32,16 @@ function records(csv) {
     .map(r => ({ ...r, who: r.name + r.exec + r.administration, lat: +r.latitude, lng: +r.longitude }));
 }
 
+// 環境部沒有登記、但高速公路局服務區網頁有列出的廁所（2026-12-23 查證）
+// https://www.freeway.gov.tw/NorthService/Guanxi/facilityDetail.aspx?FID=23
+const OFFICIAL = { 關西服務區: ['無障礙廁所', '親子廁所'] };
+
 // 加油站本身沒有建檔時，改用所在國道服務區的廁所；分南下、北上的服務區只取同方向的紀錄
 export function serviceAreaToilets(stations, freeways, csv) {
   const rows = records(csv), result = new Map();
   for (const i of freeways) {
     if (!i.station || !i.name.endsWith('服務區') || !stations.some(s => s.id === i.station)) continue;
-    const types = rows.filter(r => r.name.includes(i.name) && !/加油/.test(r.exec) && (i.dir === '雙向' || r.name.includes(i.dir))).map(r => r.type);
+    const types = rows.filter(r => r.name.includes(i.name) && !/加油/.test(r.exec) && (i.dir === '雙向' || r.name.includes(i.dir))).map(r => r.type).concat(OFFICIAL[i.name] ?? []);
     if (types.length) result.set(i.station, new Set(types));
   }
   return result;
@@ -55,8 +59,8 @@ export function matchToilets(stations, csv) {
       const sameName = t.who.includes(core), sameNo = no && no === roadNo(s.address);
       // 名稱相符 700 公尺內、門牌相符 1 公里內、兩者都相符 3 公里內（建檔座標偶有偏差），或 60 公尺內，才算同一站
       const ok = (sameName && km <= .7) || (sameNo && km <= 1) || (sameName && sameNo && km <= 3) || km <= .06;
-      // 多站符合時，門牌相符者優先，其次才比距離
-      const rank = (sameNo ? 0 : 10) + km;
+      // 多站符合時，門牌相符者優先，其次站名相符，最後才比距離（南下、北上兩站很近，只看距離會配錯邊）
+      const rank = (sameNo ? 0 : 10) + (sameName ? 0 : 5) + km;
       if (ok && (!best || rank < best.rank)) best = { id: s.id, rank };
     }
     if (best) result.set(best.id, (result.get(best.id) || new Set()).add(t.type));

@@ -133,3 +133,6 @@ test('sw.js 的版本與檔案內容一致（不一致時執行 node scripts/sta
 test('國道服務區的站在任何入口都顯示有廁所', () => {
   for (const i of fw.filter(i => i.station && i.name.endsWith('服務區'))) assert.match(toiletText(all.find(x => x.id === i.station)), /^有廁所/, i.name);
 });
+test('關西與新營南下服務區站有無障礙廁所', () => {
+  for (const n of ['關西服務區站', '新營服務區南下站']) assert.match(toiletText(all.find(x => x.name.replace(/[()（）]/g, '') === n)), /無障礙/, n);
+});
