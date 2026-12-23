@@ -43,7 +43,7 @@ h1 img{flex:none;margin:-4px 0 -4px -8px}
 #locate{color:var(--link);margin-right:-10px}
 #locate svg{width:24px;height:24px}
 #list{list-style:none;margin:0;padding:0}
-.rest{align-items:center}
+li .act.facts{align-items:center;flex-wrap:nowrap;margin-top:4px}
 .facts span{white-space:nowrap}
 li{border-bottom:1px solid var(--line);padding-block:16px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -59,7 +59,7 @@ li p{margin:4px 0 0}
 .lamp::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 25%,transparent);margin-left:3px}
 .fuels{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fuels span{border:1px solid var(--line);border-radius:6px;padding:1px 9px;font-weight:700}.sub{color:var(--sub)}
-#wide{margin-top:8px;color:var(--link);font-weight:700}
+#wide,#update{margin-top:8px;color:var(--link);font-weight:700}
 #more{text-align:center;color:var(--sub);margin:16px 0}
 main{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #about{width:min(92vw,360px);max-height:85dvh;padding:0;border:0;border-radius:12px;background:var(--bg);color:var(--sub);font-size:14px}

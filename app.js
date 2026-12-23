@@ -57,16 +57,16 @@ function card(s, now, where, nearest = false) {
 
 // 沒有直營站的服務區與休息站：只留找廁所、休息需要的資訊
 function restCard(i, nearest) {
-  const li = el('li'), top = el('div', 'top rest'), info = el('div'), title = el('div', 'title'), facts = el('p', 'facts'), go = el('a', 'go', '導航');
+  const li = el('li'), title = el('div', 'title'), facts = el('p', 'facts'), act = el('div', 'act facts'), go = el('a', 'go', '導航');
   title.append(el('h2', '', i.name), el('span', 'where', roadText(i)));
-  info.append(title);
-  if (here) info.append(kmText(i, nearest));
+  li.append(title);
+  if (here) li.append(kmText(i, nearest));
   facts.append(el('span', i.toilet ? 'yes' : 'unknown', toiletText(i)));
-  facts.append(i.other === '沒有加油站' ? el('span', 'no', i.other) : el('span', 'sub', /中油/.test(i.other) ? '中油加盟站' : i.other));
   go.href = restNavUrl(i); go.target = '_blank'; go.rel = 'noopener';
   go.setAttribute('aria-label', `導航到${i.name}${i.dir}`);
-  top.append(info, go);
-  li.append(top, facts);
+  // 加油資訊與導航同一列，導航和直營站一樣在右下角
+  act.append(i.other === '沒有加油站' ? el('span', 'no', i.other) : el('span', 'sub', /中油/.test(i.other) ? '中油加盟站' : i.other), go);
+  li.append(facts, act);
   return li;
 }
 const kmText = (s, nearest) => el('div', nearest ? 'km nearest' : 'km', `${nearest ? '離你最近・' : '離你 '}${formatKm(distanceKm(here, s))}`);
@@ -107,8 +107,9 @@ function draw(list, now, make) {
 function renderRoad() {
   const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value, dir: $('dir').value })
     .filter(i => i.s ? find(i.s) : search(restOf(i), keyword(), roadAlias(i)));
-  const direct = list.filter(i => i.s).length, rest = list.length - direct;
-  $('count').textContent = list.length ? `直營 ${direct} 站${rest ? `・其他休息站 ${rest} 處` : ''}`
+  // 站數只算直營站；清單裡只有休息站時，說明沒有直營站
+  const direct = list.filter(i => i.s).length;
+  $('count').textContent = list.length ? (direct ? `直營共 ${direct} 站` : '沒有直營站')
     : countText(($('road').value ? `國道 ${$('road').value} 號` : '國道') + $('dir').value, 0);
   offerWide(list.length);
   // 依里程排時，標出最近的站，才看得出哪些站在前方
@@ -261,6 +262,16 @@ try {
 }
 // 閒置時先備好搜尋用的文字，第一次打字就不卡
 setTimeout(() => { for (const s of stations) search(s, '站', alias.get(s.id)); }, 2000);
+// 新版下載完成時：還沒開始操作就直接換上；已經在操作就顯示按鈕，不打斷使用
+if ('serviceWorker' in navigator) {
+  let old = !!navigator.serviceWorker.controller, used = false;
+  for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => { used = true; }, { once: true, passive: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!old) { old = true; return; }
+    if (used) $('update').hidden = false; else location.reload();
+  });
+  $('update').onclick = () => location.reload();
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => {
   // App 常駐在背景時，切回來也檢查新版
   document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
