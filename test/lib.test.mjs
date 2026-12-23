@@ -1,7 +1,8 @@
 import test from 'node:test';
+import { current, expected } from '../scripts/stamp.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { distanceKm, taipeiMinutes, status, formatKm, toiletText, freewayList, sortStations, navUrl, roadToilet, taipeiDay, splitAddress, formatPhone, search, countyList } from '../lib.js';
+import { distanceKm, taipeiMinutes, status, formatKm, toiletText, freewayList, sortStations, navUrl, roadToilet, taipeiDay, splitAddress, formatPhone, search, countyList, roadAlias } from '../lib.js';
 const s = { active: true, hours: '07:00-21:00', fuels: ['95'], self: false };
 test('台北車站到台中車站直線約 131 公里', () => assert.ok(Math.abs(distanceKm({ lat: 25.0478, lng: 121.517 }, { lat: 24.1371, lng: 120.6869 }) - 131) < 2));
 test('UTC 換算台灣時間', () => assert.equal(taipeiMinutes(new Date('2026-12-23T16:30:00Z')), 30));
@@ -64,6 +65,7 @@ test('導航只取第一個門牌', () => {
 });
 
 const all = JSON.parse(readFileSync(new URL('../data/stations.json', import.meta.url))).stations;
+const fw = JSON.parse(readFileSync(new URL('../data/freeways.json', import.meta.url))).items;
 const at = (name, day, time, county = '') => { const x = all.find(y => y.name === name && y.county.includes(county)), [h, m] = time.split(':'); return status(x, h * 60 + +m, day); };
 test('13 站特殊營業日與時段', () => {
   // [站名, 星期, 時間, 是否營業, 縣市]
@@ -119,3 +121,12 @@ test('又遠又快打烊的站排在其他營業中的站後面', () => {
   assert.deepEqual(sortStations(l, 17 * 60 + 1).map(x => x.id), ['近快打烊', '更遠營業', '遠快打烊', '近已打烊']);
   assert.deepEqual(sortStations(l, 16 * 60 + 59).map(x => x.id), ['近快打烊', '遠快打烊', '更遠營業', '近已打烊']);
 });
+test('搜尋接受常見說法：加油站、電話、國道與休息站', () => {
+  const alias = new Map(fw.filter(i => i.station).map(i => [i.station, roadAlias(i)]));
+  const find = q => all.filter(x => search(x, q, alias.get(x.id))).map(x => x.name);
+  assert.deepEqual(find('木柵加油站'), find('木柵')); assert.deepEqual(find('日月潭 加油'), ['日月潭站']);
+  assert.deepEqual(find('049-2855160'), ['日月潭站']); assert.deepEqual(find('0492855160'), ['日月潭站']);
+  assert.deepEqual(find('關西休息站'), ['關西服務區站']);
+  assert.equal(find('國道3號').length, 7); assert.deepEqual(find('國3'), find('國道三號')); assert.equal(find('國道').length, 18);
+});
+test('sw.js 的版本與檔案內容一致（不一致時執行 node scripts/stamp.mjs）', () => assert.equal(current(), expected()));

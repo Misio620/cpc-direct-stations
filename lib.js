@@ -71,11 +71,23 @@ const ORDER = ['基隆市', '台北市', '新北市', '桃園市', '新竹市', 
 export const countyList = stations => [...new Set(stations.map(s => s.county))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
 const COUNTIES = /^(台北|新北|基隆|桃園|新竹|苗栗|台中|彰化|南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|澎湖|金門|連江)[縣市]?$/;
 const plain = t => t.normalize('NFKC').toLowerCase().replace(/臺/g, '台').replace(/([1-9])段/g, (_, d) => '零一二三四五六七八九'[d] + '段');
+const texts = new WeakMap();
 export function search(s, query, extra = '') {
-  // 備註不列入比對，否則搜「自助」只會找到備註剛好有寫的站；「中油木柵站」視為「木柵站」
-  const text = plain(`${s.name} ${s.county}${s.district} ${splitAddress(s.address).address} ${extra}`);
-  return plain(query).replace(/(^|\s)(台灣)?中油(直營)?/g, '$1').trim().split(/\s+/).every(w => COUNTIES.test(w) ? plain(s.county).startsWith(w) : text.includes(w));
+  const list = words(query);
+  if (!list.length) return true;
+  let c = texts.get(s);
+  // 備註不列入比對，否則搜「自助」只會找到備註剛好有寫的站
+  if (c?.extra !== extra) texts.set(s, c = { extra, county: plain(s.county), phone: s.phone.replace(/\D/g, ''), text: plain(`${s.name} ${s.county}${s.district} ${splitAddress(s.address).address} ${extra}`) });
+  return list.every(w => /^\d[\d-]{5,}$/.test(w) && c.phone.includes(w.replace(/-/g, '')) || (COUNTIES.test(w) ? c.county.startsWith(w) : c.text.includes(w)));
 }
+// 「中油木柵站」「木柵加油站」都視為「木柵」
+let last = { query: null, list: [] };
+function words(query) {
+  if (last.query !== query) last = { query, list: plain(query).split(/\s+/).map(w => w.replace(/^(台灣)?中油(直營)?/, '').replace(/加油站?$/, '')).filter(Boolean) };
+  return last.list;
+}
+// 讓國道站也能用「國道3號」「國3」「休息站」等說法搜到
+export const roadAlias = i => { const zh = ' 一二三四五六'[i.road]; return `國道${i.road}號 國道${zh}號 國${i.road} 國${zh} ${i.name} ${i.name.replace('服務區', '休息站')}`; };
 
 // 1 小時內打烊又在 20 公里外的站可能來不及到，排在其他營業中的站後面
 const FAR_KM = 20;

@@ -10,6 +10,9 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="lib.js">
+<link rel="preload" href="data/stations.json" as="fetch" crossorigin>
+<link rel="preload" href="data/freeways.json" as="fetch" crossorigin>
 </head>
 <body>
 <header>
@@ -24,7 +27,7 @@
     <label for="road">路線<select id="road"><option value="">全部</option><option value="1">國道 1 號</option><option value="3">國道 3 號</option><option value="5">國道 5 號</option><option value="6">國道 6 號</option></select></label>
     <label for="dir">方向<select id="dir"><option value="">全部</option><option value="南下">南下</option><option value="北上">北上</option></select></label>
   </div>
-  <label for="q" class="find">搜尋<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜尋站名、路名、縣市或鄉鎮區" placeholder="站名、路名、地區"></label>
+  <label for="q" class="find">搜尋<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜尋站名、路名、縣市或鄉鎮區" placeholder="站名、地址"></label>
   <label for="freeway" class="check">國道<input id="freeway" type="checkbox"></label>
 </section>
 <main>
