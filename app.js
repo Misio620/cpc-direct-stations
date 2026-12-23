@@ -1,0 +1,198 @@
+import { distanceKm, taipeiMinutes, status, formatKm, navUrl, toiletText, freewayList, sortStations, roadToilet, taipeiDay, splitAddress, wide, formatPhone, search, countyList } from './lib.js';
+const $ = id => document.getElementById(id);
+const PAGE = 20;
+let freeways = [];
+let stations = [], here = null, hasToilets = false, shown = PAGE, current = [];
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function telLink(s) {
+  const a = el('a', 'tel'), NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', 'M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02z');
+  svg.append(path);
+  a.href = 'tel:' + s.phone.replace(/[^\d+]/g, '');
+  a.setAttribute('aria-label', `打電話給${s.name} ${formatPhone(s.phone)}`);
+  a.append(svg, el('span', '', formatPhone(s.phone)));
+  return a;
+}
+
+// where 是國道項目，附近清單不會傳
+function card(s, now, where, nearest = false) {
+  const li = el('li'), top = el('div', 'top'), st = status(s, now, taipeiDay()), { address, note } = splitAddress(s.address);
+  const name = el('div'), title = el('div', 'title'), state = el('div', 'state');
+  title.append(el('h2', '', wide(s.name)));
+  if (where) title.append(el('span', 'where', roadText(where)));
+  name.append(title);
+  if (here) name.append(el('div', nearest ? 'km nearest' : 'km', `${nearest ? '離你最近・' : '離你 '}${formatKm(distanceKm(here, s))}`));
+  state.append(el('div', 'lamp ' + (st.open === null ? 'sub' : st.soon ? 'soon' : st.open ? 'good' : 'bad'), st.label), el('div', 'hours', st.hours));
+  top.append(name, state);
+  const fuels = el('div', 'fuels');
+  fuels.append(...s.fuels.map(x => el('span', '', x)));
+  const go = el('a', 'go', '導航');
+  go.href = navUrl(s); go.target = '_blank'; go.rel = 'noopener';
+  go.setAttribute('aria-label', `導航到${s.name}`);
+  li.append(top);
+  const facts = el('p', 'facts');
+  if (where && !s.toilet && roadToilet(where)) facts.append(el('span', 'yes', '有廁所'));
+  else if (hasToilets) facts.append(el('span', s.toilet ? 'yes' : 'unknown', toiletText(s)));
+  facts.append(el('span', s.self ? 'yes' : 'no', s.self ? '有自助加油' : '無自助加油'));
+  const place = el('p', '', address);
+  if (note) place.append(el('span', 'note', `（${note}）`));
+  li.append(fuels, facts, place);
+  const act = el('div', 'act');
+  act.append(telLink(s), go);
+  li.append(act);
+  return li;
+}
+
+const roadText = i => `國${i.road}・${i.km}K・${i.dir}`;
+
+const keyword = () => $('q').value.trim();
+const countText = (area, n) => n ? `${area}${keyword() && `「${keyword()}」`}共 ${n} 站`
+  : keyword() ? `${area}找不到「${keyword()}」` : `${area}沒有直營站。`;
+
+// 只在目前範圍找不到、但全台有時，提供一鍵放寬
+function offerWide(found) {
+  const n = !found && keyword() ? stations.filter(s => search(s, keyword())).length : 0;
+  $('wide').hidden = !n;
+  $('wide').textContent = `全台有 ${n} 站，改看全台`;
+}
+
+function renderRoad() {
+  const now = taipeiMinutes(), list = freewayList(freeways, stations, { road: $('road').value, dir: $('dir').value, direct: true })
+    .filter(i => search(i.s, keyword(), i.name));
+  $('count').textContent = countText(($('road').value ? `國道 ${$('road').value} 號` : '國道') + $('dir').value, list.length);
+  offerWide(list.length);
+  // 依里程排時，標出最近的站，才看得出哪些站在前方
+  const km = i => distanceKm(here, i.s), near = here && list.length > 1 ? list.reduce((a, b) => km(b) < km(a) ? b : a) : null;
+  $('list').replaceChildren(...list.map(i => card(i.s, now, i, i === near)));
+  current = []; watchEnd();
+}
+
+function render() {
+  const road = $('freeway').checked;
+  document.querySelectorAll('.near').forEach(e => { e.hidden = road; });
+  document.querySelectorAll('.road').forEach(e => { e.hidden = !road; });
+  if (road) return renderRoad();
+  const county = $('county').value, district = $('district').value, area = county + district, now = taipeiMinutes();
+  let found = stations.filter(s => (!county || s.county === county) && (!district || s.district === district) && search(s, keyword()));
+  if (here) for (const s of found) s.km = distanceKm(here, s);
+  current = sortStations(found, now, taipeiDay());
+  $('count').textContent = countText(area || '全台', found.length);
+  offerWide(found.length);
+  $('list').replaceChildren(...current.slice(0, shown).map(s => card(s, now)));
+  watchEnd();
+}
+
+// 快滑到清單底部時接著載入下一批；重新 observe 是為了在底部仍可見時再觸發一次
+const nearEnd = new IntersectionObserver(e => {
+  if (!e.at(-1).isIntersecting) return;
+  $('list').append(...current.slice(shown, shown + PAGE).map(s => card(s, taipeiMinutes())));
+  shown += PAGE;
+  watchEnd();
+}, { rootMargin: '800px' });
+function watchEnd() {
+  nearEnd.disconnect();
+  $('more').hidden = current.length <= shown;
+  if (!$('more').hidden) nearEnd.observe($('more'));
+}
+
+// 狀態文字放在按鈕左邊，空間小：| 是允許換行的位置
+function say(text, rough = false) {
+  $('message').textContent = text.replace(/\|/g, '\u200b');
+  $('message').classList.toggle('rough', rough);
+}
+
+// 手機剛定位時常先給粗略位置，所以持續收 GPS，誤差降到 20 公尺內或滿 15 秒才停
+// 按鈕只在「定位中」閃爍；拿到可用位置就停，之後的微調在背景進行
+let stopWatch = null, fixedAt = 0;
+function locate() {
+  if (!navigator.geolocation) { say('不支援|定位'); return; }
+  stopWatch?.();
+  let best = Infinity, watch;
+  const stop = () => { navigator.geolocation.clearWatch(watch); clearTimeout(timer); stopWatch = null; $('locate').disabled = false; };
+  const timer = setTimeout(() => { stop(); if (best === Infinity) fail({ code: 3 }); else if (best > 1000) say('位置不準', true); }, 15000);
+  const fail = e => {
+    say(e.code === 1 ? '未開啟|定位' : here ? '沿用|上次位置' : '定位失敗', true);
+    render();
+  };
+  say('定位中…');
+  $('locate').disabled = true;
+  stopWatch = stop;
+  watch = navigator.geolocation.watchPosition(p => {
+    const { latitude: lat, longitude: lng, accuracy } = p.coords;
+    if (accuracy >= best) return;
+    const moved = best === Infinity || distanceKm(here, { lat, lng }) > .03;
+    // 開了一段路再回來時清單會重排，回到最上面看最近的站
+    if (here && distanceKm(here, { lat, lng }) > 1) scrollTo(0, 0);
+    best = accuracy; fixedAt = Date.now();
+    here = moved ? { lat, lng } : here;
+    // 誤差 1 公里內不太影響找加油站；超過時排序可能不對，才提醒
+    if (accuracy <= 1000) { say('已定位'); $('locate').disabled = false; }
+    if (moved) render();
+    if (accuracy <= 20) stop();
+  }, e => {
+    if (e.code !== 1 && best !== Infinity) return;
+    stop(); fail(e);
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+
+// 換條件後回到清單最上面
+function change(fn) { fn(); shown = PAGE; scrollTo(0, 0); render(); }
+$('county').onchange = () => change(() => {
+  const c = $('county').value, names = new Set(stations.filter(s => s.county === c).map(s => s.district));
+  $('district').replaceChildren(new Option('全部', ''), ...[...names].map(d => new Option(d, d)));
+  $('district').disabled = !c;
+});
+$('district').onchange = () => change(() => {});
+$('road').onchange = () => {
+  // 國道 6 號是東西向，其餘是南北向
+  const dirs = $('road').value === '6' ? ['東行', '西行'] : ['南下', '北上'], old = $('dir').value;
+  $('dir').replaceChildren(new Option('全部', ''), ...dirs.map(d => new Option(d, d)));
+  if (dirs.includes(old)) $('dir').value = old;
+  change(() => {});
+};
+$('dir').onchange = () => change(() => {});
+// 注音選字途中先不搜尋，選完字才更新
+$('q').oninput = e => { if (!e.isComposing) change(() => {}); };
+$('q').addEventListener('compositionend', () => change(() => {}));
+$('q').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('q').blur(); };
+$('freeway').onchange = () => change(() => {});
+$('wide').onclick = () => { $('freeway').checked = false; $('county').value = ''; $('county').onchange(); };
+$('info').onclick = () => $('about').showModal();
+$('about').onclick = e => { if (e.target === $('about')) $('about').close(); };
+$('locate').onclick = locate;
+// 從導航切回來時，營業狀態與位置都要更新
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  render();
+  if (here && Date.now() - fixedAt > 60000) locate();
+});
+setInterval(render, 60000);
+
+try {
+  const [d, w] = await Promise.all(['data/stations.json', 'data/freeways.json'].map(async u => {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }));
+  freeways = w.items;
+  stations = d.stations;
+  hasToilets = d.hasToilets;
+  $('updated').textContent = `（${d.updated}）`;
+  for (const c of countyList(stations)) $('county').append(new Option(c, c));
+  render();
+  locate();
+} catch (e) {
+  console.error(e);
+  $('count').textContent = '加油站資料載入失敗，請檢查網路後重新整理。';
+  say('');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

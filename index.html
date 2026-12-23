@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>直營加油站</title>
+<meta name="description" content="找離你最近的中油直營加油站">
+<meta name="theme-color" content="#123f8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><img src="icons/icon-192.png" alt="" width="44" height="44">中油直營站</h1>
+</header>
+<section class="filters" aria-label="篩選條件">
+  <div class="row near">
+    <label for="county">縣市<select id="county"><option value="">全部</option></select></label>
+    <label for="district">鄉鎮區<select id="district" disabled><option value="">全部</option></select></label>
+  </div>
+  <div class="row road" hidden>
+    <label for="road">路線<select id="road"><option value="">全部</option><option value="1">國道 1 號</option><option value="3">國道 3 號</option><option value="5">國道 5 號</option><option value="6">國道 6 號</option></select></label>
+    <label for="dir">方向<select id="dir"><option value="">全部</option><option value="南下">南下</option><option value="北上">北上</option></select></label>
+  </div>
+  <label for="q" class="find">搜尋<input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜尋站名、路名、縣市或鄉鎮區" placeholder="站名、路名、地區"></label>
+  <label for="freeway" class="check">國道<input id="freeway" type="checkbox"></label>
+</section>
+<main>
+  <div class="bar"><p id="count" role="status"></p><button id="info" type="button" aria-label="使用說明與資料來源" title="說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.01"/></svg></button>
+    <p id="message" role="status">定位中…</p>
+    <button id="locate" type="button" aria-label="重新定位" title="重新定位"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.5" class="dot"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button>
+  </div>
+  <button id="wide" type="button" hidden></button>
+  <ol id="list"></ol>
+  <p id="more" hidden>載入中…</p>
+</main>
+<dialog id="about" aria-label="說明">
+<div>
+  <form method="dialog"><button autofocus aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  <h2>使用提醒</h2>
+  <dl>
+    <dt>距離</dt><dd>直線距離，非行車距離</dd>
+    <dt>營業時間</dt><dd>不含臨時異動，可先致電</dd>
+    <dt>廁所</dt><dd>「未查到」不等於沒有</dd>
+  </dl>
+  <h2>資料來源</h2>
+  <dl>
+    <dt>加油站</dt><dd><a href="https://data.gov.tw/dataset/6065">台灣中油</a><span id="updated"></span></dd>
+    <dt>廁所</dt><dd><a href="https://data.gov.tw/dataset/30794">環境部</a>（2026-12-23）</dd>
+    <dt>國道</dt><dd><a href="https://www.freeway.gov.tw/Publish.aspx?cnid=2901">高速公路局</a>（2026-12-16）</dd>
+    <dt>授權</dt><dd><a href="https://data.gov.tw/license">政府資料開放授權條款</a></dd>
+  </dl>
+  <h2>聲明</h2>
+  <p>個人製作，非台灣中油官方 App</p>
+</div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
